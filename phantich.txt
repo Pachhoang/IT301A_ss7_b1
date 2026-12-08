@@ -1,0 +1,121 @@
+PHAN TICH VA THIET KE — LONG CHAU COUNTER CLI
+
+1. PHAN TICH INPUT / OUTPUT VA EDGE CASES
+
+Chuc nang 1 — Xem quay thuoc (show_shelf)
+- Input: Doi tuong shelf (DrugArray).
+- Output thuong: In tung dong "<i>. <ma> | <ten> | <so hop> hop" (chi so i danh tu 1), sau do in "Dang luu <size>/<capacity> o, da chep <copies> lan".
+- Edge cases:
+  - Quay 5 thuoc tren mang 8 o (_size = 5, _capacity = 8): chi duyet 0 .. size() - 1, khong in o None du thua.
+
+Chuc nang 2 — Nhap thuoc (receive(shelf, code, name, qty_text))
+- Input: shelf, code (chuoi ma), name (chuoi ten), qty_text (chuoi so hop).
+- Output thuong:
+  - Ma moi hop le: them [MA_CHUAN, ten_da_strip, so_hop] vao cuoi shelf, tra ve ("them", thuoc) (CLI in "Da them moi <ma>: con <n> hop.").
+  - Ma da co (khong phan biet hoa/thuong, co the co khoang trang): cong don so hop, bo qua name, tra ve ("cong", thuoc) (CLI in "Da cong them <ma>: con <n> hop.").
+- Edge cases (bao ValueError, giu nguyen trang thai quay):
+  - Ma sai dinh dang (khong phai LC + dung 3 chu so, vi du LC10, ABC123): "Ma thuoc phai co dang LC va 3 chu so".
+  - So hop khong phai so nguyen duong (<= 0, chu, rong, so thap phan): "So hop phai la so nguyen duong".
+  - Ten thuoc rong hoac chi toan khoang trang khi them ma moi: "Ten thuoc khong duoc de trong".
+
+Chuc nang 3 — Tra cuu thuoc (DrugArray.find(code))
+- Input: code (chuoi ma can tim).
+- Output thuong: Tra ve chi so 0-based dau tien khop ma (chuan hoa hoa/thuong va strip()), dong thoi tang checks sau moi lan so sanh ma; CLI in "Vi tri <idx + 1>: <ten>, con <n> hop (so sanh <k> ma).".
+- Edge cases: Khong tim thay tra ve None; CLI in "Khong co thuoc nay (so sanh <k> ma).".
+
+Chuc nang 4 — Ban thuoc (sell(shelf, code, qty_text))
+- Input: shelf, code, qty_text.
+- Output thuong: Giam so hop di qty, tra ve phan tu thuoc da cap nhat; CLI in "Da ban <ma>: con <n> hop.".
+- Edge cases (bao ValueError, giu nguyen trang thai quay):
+  - Ma khong ton tai tren quay: "Khong co thuoc <MA>".
+  - So hop ban khong phai so nguyen duong: "So hop phai la so nguyen duong".
+  - So hop ban lon hon ton kho hien tai: "Khong du hang: con <n> hop".
+
+Chuc nang 5 — Thoat & Menu sai (main)
+- Chon 5: in "Da dong quay. Chuc suc khoe!" va thoat vong lap.
+- Nhap lua chon khong nam trong {"1", "2", "3", "4", "5"}: in "Lua chon khong hop le, vui long nhap so tu 1 den 5." va quay lai menu.
+- Moi ValueError tu receive / sell deu duoc bat va in "Loi: <thong bao>", khong lam dung chuong trinh.
+
+
+2. LUONG CHUONG TRINH (MA GIA)
+
+Ham DrugArray._resize(new_capacity):
+  tao new_data = [None] * new_capacity
+  voi i tu 0 den _size - 1:
+    new_data[i] = _data[i]
+    copies += 1
+  _data = new_data
+  _capacity = new_capacity
+
+Ham DrugArray.append(item):
+  neu _size == _capacity:
+    _resize(_capacity * 2)
+  _data[_size] = item
+  _size += 1
+
+Ham main():
+  shelf = make_shelf()
+  lap vo han:
+    show_menu()
+    choice = doc lua chon
+    neu choice == "1":
+      show_shelf(shelf)
+    nguoc lai neu choice == "2":
+      doc code, name, qty_text
+      thu receive(shelf, code, name, qty_text) -> in thong bao them/cong
+      bat ValueError err -> in "Loi: " + err
+    nguoc lai neu choice == "3":
+      doc code
+      shelf.checks = 0
+      idx = shelf.find(code)
+      neu idx is None: in "Khong co thuoc nay (so sanh " + shelf.checks + " ma)."
+      nguoc lai: lay thuoc tai idx -> in "Vi tri " + (idx + 1) + ": ..."
+    nguoc lai neu choice == "4":
+      doc code, qty_text
+      thu sell(shelf, code, qty_text) -> in thong bao da ban
+      bat ValueError err -> in "Loi: " + err
+    nguoc lai neu choice == "5":
+      in "Da dong quay. Chuc suc khoe!"
+      dung vong lap
+    nguoc lai:
+      in "Lua chon khong hop le, vui long nhap so tu 1 den 5."
+
+
+3. BANG BIEN THIEN SIZE, CAPACITY, COPIES (1 DEN 9 LAN THEM)
+
+Khoi tao ban dau: size = 0, capacity = 1, copies = 0.
+
+Lan them (size) | capacity sau thao tac | Co doi vung? | So phan tu chep lan nay | Tong copies tich luy
+----------------+-------------------------+--------------+--------------------------+----------------------
+1               | 1                       | Khong (day)  | 0                        | 0
+2               | 2                       | Co (1 -> 2)  | 1                        | 1
+3               | 4                       | Co (2 -> 4)  | 2                        | 3
+4               | 4                       | Khong        | 0                        | 3
+5               | 8                       | Co (4 -> 8)  | 4                        | 7
+6               | 8                       | Khong        | 0                        | 7
+7               | 8                       | Khong        | 0                        | 7
+8               | 8                       | Khong        | 0                        | 7
+9               | 16                      | Co (8 -> 16) | 8                        | 15
+
+- Tong so lan chep khi them n phan tu:
+  Cac lan cap phat lai xay ra tai kich thuoc 1, 2, 4, ..., 2^k < n, nen tong so lan chep toi da la:
+  1 + 2 + 4 + ... + 2^k = 2^(k + 1) - 1 < 2n.
+  Tong so lan chep co bac Theta(n) (xap xi 2n trong truong hop xau nhat khi n vuot qua mot luy thua cua 2).
+
+- Vi sao them vao cuoi van nhanh tinh trung binh (Amortized O(1))?
+  Khi mang gap doi dung luong (capacity nhan 2), giua hai lan doi vung lien tiep co it nhat m/2 lan append chi ton O(1) (khong chep). Chi phi chep m phan tu duoc "tra dan" qua m/2 thao tac truoc do, nen chi phi trung binh moi lan append la O(1).
+
+
+4. SO LAN SO SANH CUA FIND VA DO PHUC TAP BIG-O
+
+Gia su danh sach co n thuoc (size() = n):
+- Ma o vi tri dau (chi so 0): 1 lan so sanh (checks = 1).
+- Ma o vi tri cuoi (chi so n - 1): n lan so sanh (checks = n).
+- Ma khong ton tai: n lan so sanh (checks = n), tra ve None.
+
+Thao tac / Truong hop            | Do phuc tap thoi gian        | Ghi chu
+---------------------------------+------------------------------+-------------------------------------------------------
+append (khong doi vung)          | O(1)                         | Gan truc tiep vao _data[_size], tang _size
+append (co doi vung)             | O(n) xau nhat, O(1) khau hao | Cap phat vung moi 2 * _capacity va chep n phan tu
+find                             | O(n)                         | Tim kiem tuan tu qua toi da n phan tu, checks toi da n
+items                            | O(n)                         | Duyet va sao chep danh sach tham chieu n phan tu dang dung
